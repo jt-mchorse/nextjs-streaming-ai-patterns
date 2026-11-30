@@ -2464,3 +2464,23 @@ context_for_next_session:
   - "HUNT_AGAIN_FOUND_NO_CORRECTNESS_BUG_repo_saturated"
 followups: []
 ---
+
+---
+session: 2026-11-30T08:26Z
+issue: 237
+branch: session/2026-11-30-0823-issue-237
+focus: ENV_EXAMPLE_COMMENTS_SAID_MODE_IN_THE_FOOTER_AND_KEY_AND_MODEL_APPLY_TO_EVERY_DEMO_THE_PILL_IS_IN_THE_HEADER_AND_ONLY_STREAMING_TEXT_IS_LIVE
+phase: shipped
+delta:
+  files_changed: 2
+  tests_added: 16
+  suite: "1285 -> 1301 passed (81 -> 82 files); lint, typecheck, build clean"
+decisions_made: []
+measured: "origin/main 8eb23e4, next dev with a fake key, 5 pages fetched: data-stream-mode live on /streaming-text, mock on the other 4; pill before the footer on all 5; footer text is the licence line only. Revert (.env.example to main, test kept) 4 red / 12 green; the 2 green guard arms went red against a wrong rewording. PR #238."
+context_for_next_session:
+  - "ENV_EXAMPLE_PROSE_IS_NOW_LOCKED_BY_test_env-example-prose-237_live_pages_derived_from_routes_same_rule_as_171"
+  - "TWO_WAY_VAR_CHECK_CLEAN_code_reads_ANTHROPIC_API_KEY_and_ANTHROPIC_MODEL_file_lists_exactly_those"
+  - "NOT_CHANGED_136_scan_does_not_see_envOrDefault_CAPTURE_BASE_URL_CAPTURE_OUT_CAPTURE_PACE_MS_dynamic_process_env_name_they_are_script_options_like_CAPTURE_HEADED"
+  - "NOT_LISTED_ANTHROPIC_BASE_URL_and_ANTHROPIC_AUTH_TOKEN_are_read_by_sdk_0_37_0_inside_new_Anthropic_not_by_repo_code"
+followups: []
+---
