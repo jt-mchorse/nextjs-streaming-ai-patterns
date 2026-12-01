@@ -2179,3 +2179,17 @@ does not exist in React 19 and Next 15, and the page itself is built the
 other way. The paragraph now describes what the page really does: a route
 handler sends each piece as it arrives and a small client component adds it
 to the page. A new test keeps the demo text in line with the doc. PR #235.
+
+## 2026-11-30 — The example env file now describes the app correctly (#237)
+
+The Quickstart tells a new reader to copy `.env.example`, so its comments are
+the first thing they read about the API key. Those comments were written for
+the first demo and never updated. They said the page footer shows which mode
+is active, and they read as if the key and the model setting applied to every
+demo. In fact the footer is only the licence line, the mode pill sits in each
+page's header, and only `/streaming-text` can go live. The other four pages
+stay on their mocks whether or not a key is set. The comments now say this,
+matching the README. A new test reads the comments and fails if they mention
+the footer, leave out the header, or stop naming the one live page. I also
+compared the variables the code reads with the ones the file lists. They
+match: two variables, both listed. PR #238.
