@@ -2193,3 +2193,18 @@ matching the README. A new test reads the comments and fails if they mention
 the footer, leave out the header, or stop naming the one live page. I also
 compared the variables the code reads with the ones the file lists. They
 match: two variables, both listed. PR #238.
+
+## 2026-12-01 — Dependency lockfile refreshed for published advisories (#236)
+
+The lockfile had not been touched since late October and pinned Next.js
+15.5.18 along with five other runtime packages that now have published
+security advisories. The version ranges in `package.json` already allowed the
+fixed releases, so only the lockfile needed to change. Running `npm audit fix`
+without `--force` moved Next.js to 15.5.29 and brought the runtime audit from
+6 findings (1 critical, 5 high) to 2 (1 high, 1 moderate), and the full audit
+from 21 to 8. What is left cannot be fixed without a major upgrade: Next.js 15
+ships a fixed old copy of `postcss` that only Next.js 16 replaces, and the
+test runner's findings need Vitest 4. Neither was attempted here. Lint,
+typecheck, the 1301 tests and the build all pass on Node 20, and the built
+app served the home page, the streaming-text page and its stream the same as
+a build of main. PR #239.

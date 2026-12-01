@@ -2484,3 +2484,24 @@ context_for_next_session:
   - "NOT_LISTED_ANTHROPIC_BASE_URL_and_ANTHROPIC_AUTH_TOKEN_are_read_by_sdk_0_37_0_inside_new_Anthropic_not_by_repo_code"
 followups: []
 ---
+
+---
+session: 2026-12-01T08:24Z
+issue: 236
+branch: session/2026-11-30-0822-issue-236
+focus: THE_LOCKFILE_PINNED_NEXT_15_5_18_AND_FIVE_OTHER_RUNTIME_PACKAGES_WITH_PUBLISHED_ADVISORIES_refreshed_it_with_npm_audit_fix_no_force
+phase: shipped
+delta:
+  files_changed: 1
+  tests_added: 0
+  suite: "1301 -> 1301 passed (82 files); lint (0 errors, 1 pre-existing warning), typecheck, build clean on Node 20.9.0"
+decisions_made: []
+measured: "2026-12-01, clean npm ci from origin/main 2e360fc: npm audit --omit=dev 6 (5 high, 1 critical), npm audit 21 (9 moderate, 8 high, 4 critical). After npm audit fix without --force and a clean npm ci: 2 (1 high, 1 moderate) and 8 (4 moderate, 2 high, 2 critical). next 15.5.18 -> 15.5.29, sharp 0.34.5 -> 0.35.6, postcss 8.5.14 -> 8.5.34. Lockfile only, 89 entries changed, 3 added. next start on 4318 (branch) and 4319 (main build), no API key: /, /streaming-text, /api/stream-text all 200; stream body byte-identical (3002 bytes); page visible text identical. PR #239."
+context_for_next_session:
+  - "left on the runtime side: next 15.5.29 (newest 15.x) pins postcss to exactly 8.4.31, which has 2 high and 2 moderate advisories; npm audit lists next as moderate only through that; clearing it needs next 16"
+  - "left on the dev side: vitest 2.1.9 (newest 2.x) with tinypool, vite, vite-node, esbuild, @vitest/mocker; npm offers vitest 4.1.12, a major bump"
+  - "one transitive dev major moved in range: minimatch 10.2.5 -> 11.0.10 under @typescript-eslint/typescript-estree 8.74.0"
+  - "the homebrew node@20 path on this machine runs v25.5.0; Node 20 for CI-shaped checks is ~/.nvm/versions/node/v20.9.0, where eslint-visitor-keys 5.0.1 prints an EBADENGINE warning (wants ^20.19) on main and on this branch alike"
+  - "no test pins dependency versions and no doc names a Next patch version"
+followups: []
+---
