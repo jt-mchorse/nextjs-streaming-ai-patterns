@@ -9,6 +9,9 @@ export default defineConfig({
   },
   test: {
     include: ["test/**/*.test.ts"],
+    // Removes the environment variables the code reads, so a test cannot
+    // depend on what the developer's shell exports (#241).
+    setupFiles: ["test/support/hermetic-env.ts"],
     environment: "node",
     globals: false,
     testTimeout: 10_000,

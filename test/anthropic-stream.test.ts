@@ -147,6 +147,9 @@ describe("getStreamMode — ANTHROPIC_API_KEY shape", () => {
   beforeEach(() => {
     savedKey = process.env.ANTHROPIC_API_KEY;
     savedModel = process.env.ANTHROPIC_MODEL;
+    // The live-mode test below expects DEFAULT_MODEL, so the block must not
+    // inherit a model from the environment (#241).
+    delete process.env.ANTHROPIC_MODEL;
   });
   afterEach(() => {
     if (savedKey === undefined) delete process.env.ANTHROPIC_API_KEY;
