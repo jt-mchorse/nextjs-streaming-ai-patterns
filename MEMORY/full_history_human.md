@@ -2208,3 +2208,20 @@ test runner's findings need Vitest 4. Neither was attempted here. Lint,
 typecheck, the 1301 tests and the build all pass on Node 20, and the built
 app served the home page, the streaming-text page and its stream the same as
 a build of main. PR #239.
+
+## 2026-12-09 — The test suite no longer depends on the developer's shell (#241)
+
+The README says `npm test` is hermetic, but it failed for anyone who had
+`ANTHROPIC_MODEL` exported, which is a variable people really do set. One
+test expected the default model and its block never cleared the variable
+first. I ran the full suite sixteen times on main, once for each of the eight
+environment variables the code reads with a value and once with it empty.
+Fifteen runs passed; the `ANTHROPIC_MODEL` run failed one test. That block
+now clears the variable, and a new setup file removes all eight variables
+before each test file loads, so a test that needs one must set it itself. A
+new test checks that the list of eight matches what the source and the
+Anthropic SDK actually read, and runs the env-touching test files in a child
+process with all eight exported, expecting a pass. The suite is now 1315
+tests and passes with every variable exported. Lint, typecheck and build
+pass too. I did not run the screen-capture script, which needs a browser.
+PR #242.

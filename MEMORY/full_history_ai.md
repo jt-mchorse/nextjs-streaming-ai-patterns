@@ -2505,3 +2505,24 @@ context_for_next_session:
   - "no test pins dependency versions and no doc names a Next patch version"
 followups: []
 ---
+
+---
+session: 2026-12-09T08:24Z
+issue: 241
+branch: session/2026-12-07-0818-issue-241
+focus: NPM_TEST_FAILED_WITH_ANTHROPIC_MODEL_EXPORTED_one_block_restored_the_variable_but_never_cleared_it_a_vitest_setup_file_now_removes_every_variable_the_code_reads
+phase: shipped
+delta:
+  files_changed: 5
+  tests_added: 14
+  suite: "1301 -> 1315 passed (82 -> 83 files); lint (0 errors, 1 pre-existing warning), typecheck, build clean on Node 20.9.0"
+decisions_made: []
+measured: "origin/main a60a243, Node 20.9.0, full suite once per variable with a value and once as the empty string (8 variables, 16 runs): 15 runs 1301 passed; ANTHROPIC_MODEL=claude-other 1 failed, 1300 passed. After: 1315 passed on a clean shell, with ANTHROPIC_MODEL exported, and with all 8 exported. Probes, new test kept: vitest.config.ts and the block fix reverted with ANTHROPIC_MODEL exported, full suite 5 failed, 1310 passed; config reverted on a clean shell, new file plus anthropic-stream 3 failed, 31 passed; setup file skipping ANTHROPIC_MODEL, new file alone 2 failed, 12 passed; block fix alone reverted with ANTHROPIC_MODEL exported 0 failed. PR #242."
+context_for_next_session:
+  - "test/support/hermetic-env.ts is a vitest setupFile that deletes the 8 names in test/support/hermetic-env-vars.ts once per test file at load, not in a beforeEach, because test/page-mode-matches-route.test.ts sets its key in a beforeAll"
+  - "test/hermetic-env-241.test.ts derives the list from process.env reads and envOrDefault calls in the source and scripts, plus readEnv calls in node_modules/@anthropic-ai/sdk/index.js; an SDK upgrade that reads a new variable reddens it on purpose"
+  - "the child vitest run covers every test file that mentions process.env and is marked with HERMETIC_ENV_CHILD=1 so it does not spawn again; full suite wall time stayed about 11 s"
+  - "the one-line delete in the ANTHROPIC_API_KEY shape block is a second layer; with the setup file in place no test isolates it"
+  - "npm run capture was not run with the variables exported; lint, typecheck and build were, and pass"
+followups: []
+---
