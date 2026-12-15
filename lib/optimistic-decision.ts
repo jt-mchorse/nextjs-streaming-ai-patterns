@@ -125,12 +125,24 @@ export function decide(input: DecisionInput): Decision {
   // input space (#100).
   const succeed = (seed & 1) === 0;
   if (succeed) {
-    return { ok: true, improved_name: pickImprovement(input.id, seed, input.current_name) };
+    // The name is drawn from the bits above the one just tested (#243). Every
+    // seed that reaches this line is even, so drawing on the whole seed made
+    // `seed % 2` always 0: once #154 narrowed a three-name list to the two
+    // names not showing, the first of them won every time and the third name
+    // of every demo id was never committed. `seed % 1000` in the fallback had
+    // the same fault (even suffixes only).
+    return { ok: true, improved_name: pickImprovement(input.id, seed >>> 1, input.current_name) };
   }
+  // A refusal only ever sees odd seeds, which is harmless here: an odd number
+  // modulo three takes all three values.
   return { ok: false, reason: pickReason(seed) };
 }
 
-function pickImprovement(id: string, seed: number, current?: string): string {
+/**
+ * `draw` must not carry the bit `decide` used to choose success: see the call
+ * site (#243).
+ */
+function pickImprovement(id: string, draw: number, current?: string): string {
   // `Object.hasOwn`, not `IMPROVEMENTS[id]` truthiness (#120). `IMPROVEMENTS`
   // is an object literal, so a bare index walks the prototype chain, and the
   // old `!options || options.length === 0` test was a *proxy* for "is this a
@@ -155,11 +167,11 @@ function pickImprovement(id: string, seed: number, current?: string): string {
   if (!Object.hasOwn(IMPROVEMENTS, id)) {
     // Custom id (e.g., in tests with arbitrary strings) — fall back to a
     // generic improved name that's still deterministic.
-    return fallbackName(id, seed, current);
+    return fallbackName(id, draw, current);
   }
   const options = IMPROVEMENTS[id];
   if (!options || options.length === 0) {
-    return fallbackName(id, seed, current);
+    return fallbackName(id, draw, current);
   }
   // Never the name already showing (#154). Choosing among all three let a
   // success "improve" untitled-3.txt's onboarding-guide.md to
@@ -168,12 +180,12 @@ function pickImprovement(id: string, seed: number, current?: string): string {
   // is decided above on the seed's low bit, so D-010's split is untouched.
   const candidates = options.filter((name) => name !== current);
   const pool = candidates.length > 0 ? candidates : options;
-  return pool[seed % pool.length] ?? pool[0] ?? options[0];
+  return pool[draw % pool.length] ?? pool[0] ?? options[0];
 }
 
-function fallbackName(id: string, seed: number, current?: string): string {
+function fallbackName(id: string, draw: number, current?: string): string {
   const base = `${id.replace(/\.[^.]+$/, "")}-improved.md`;
-  return base === current ? `${id.replace(/\.[^.]+$/, "")}-improved-${seed % 1000}.md` : base;
+  return base === current ? `${id.replace(/\.[^.]+$/, "")}-improved-${draw % 1000}.md` : base;
 }
 
 function pickReason(seed: number): string {
