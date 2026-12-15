@@ -16,6 +16,22 @@ interface ResumeEvent {
 }
 
 /**
+ * One run of the mount effect: its "cleaned up" flag and its live request.
+ *
+ * This is a plain object created inside the effect, not a `useRef`. A ref is
+ * shared by every run of the effect, so a flag kept there is set to `true` by
+ * one run's cleanup and back to `false` by the next run, and the cancelled run
+ * can no longer tell it was cancelled. React StrictMode runs the effect, its
+ * cleanup and the effect again in `next dev`: the first request's abort
+ * rejection then passed the check and set the phase to "fatal" while the
+ * second request was streaming (#244).
+ */
+interface Mount {
+  gone: boolean;
+  controller: AbortController | null;
+}
+
+/**
  * Reads /api/error-recovery as an SSE stream and automatically reconnects
  * if the stream closes with an `error` event. It resumes from the furthest
  * position it knows was delivered: the drop's `last_token` if the error
@@ -54,31 +70,32 @@ export function ErrorRecoveryClient() {
   // (duplicated drop seam). Tracking the rendered index lets the raw-drop
   // branches resume from client-side truth, matching the #58 error-frame fix.
   const lastRendered = useRef(0);
-  const aborted = useRef(false);
-  const controllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    aborted.current = false;
-    void run(0, false);
+    const mount: Mount = { gone: false, controller: null };
+    void run(mount, 0, false);
     return () => {
-      aborted.current = true;
-      // Abort the in-flight (or most-recent resume) fetch on unmount. The
-      // `aborted` flag alone only stops further setState/reconnect; the
-      // AbortSignal passed to fetch never fired, so the HTTP connection
-      // leaked until server EOF and the route's cancel() (D-007) never got
-      // its disconnect. `run` reassigns controllerRef on every attempt, so
-      // this always aborts the currently-live one.
-      controllerRef.current?.abort();
+      // `gone` stops this run's later setState and reconnect: `run` and
+      // `scheduleResume` check it after every await and in the back-off
+      // timer. It belongs to this run of the effect, so a later run cannot
+      // clear it (#244).
+      mount.gone = true;
+      // Abort the in-flight (or most-recent resume) fetch as well. The flag
+      // alone leaves the AbortSignal passed to fetch unfired, so the HTTP
+      // connection leaked until server EOF and the route's cancel() (D-007)
+      // never got its disconnect. `run` reassigns `mount.controller` on
+      // every attempt, so this always aborts this run's live one.
+      mount.controller?.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function run(startAtCheckpoint: number, resumed: boolean): Promise<void> {
+  async function run(mount: Mount, startAtCheckpoint: number, resumed: boolean): Promise<void> {
     // `resumed`, not `startAtCheckpoint > 0`: a drop before the first token
     // resumes from 0 and is still a resume.
     setPhase(resumed ? "recovering" : "streaming");
     const controller = new AbortController();
-    controllerRef.current = controller;
+    mount.controller = controller;
     let resp: Response;
     try {
       resp = await fetch(
@@ -86,11 +103,18 @@ export function ErrorRecoveryClient() {
         { signal: controller.signal },
       );
     } catch (err) {
-      if (aborted.current) return;
+      if (mount.gone) return;
       setPhase("fatal");
       setRecoveryReason(
         `connection failed: ${err instanceof Error ? err.message : String(err)}`,
       );
+      return;
+    }
+    // The cleanup can run between the response arriving and this line. The
+    // request was aborted then, but it had already resolved, so nothing
+    // rejects; release the body and say nothing.
+    if (mount.gone) {
+      resp.body?.cancel().catch(() => {});
       return;
     }
 
@@ -133,6 +157,9 @@ export function ErrorRecoveryClient() {
      * `done`/`error` branches below end the run wherever their frame lands.
      */
     function handleFrame(frame: string): boolean {
+      // A chunk already read when the cleanup ran is still delivered here.
+      // Ending the run makes the pump cancel the reader.
+      if (mount.gone) return true;
       if (frame.trim().length === 0) return false;
       const parsed = parseFrame(frame);
       if (!parsed) return false;
@@ -154,7 +181,7 @@ export function ErrorRecoveryClient() {
           lastCheckpoint.current,
           typeof data.last_token === "number" ? data.last_token : undefined,
         );
-        scheduleResume();
+        scheduleResume(mount);
         return true;
       }
       // Default — text or checkpoint event. `parseFrame` only returns a
@@ -183,24 +210,24 @@ export function ErrorRecoveryClient() {
     try {
       terminal = await pumpSseFramesToTerminal(reader, handleFrame);
     } catch (err) {
-      if (aborted.current) return;
+      if (mount.gone) return;
       // Network drop without an SSE error frame — reconnect.
       setRecoveryReason(
         `connection error: ${err instanceof Error ? err.message : String(err)}`,
       );
-      scheduleResume();
+      scheduleResume(mount);
       return;
     }
-    if (terminal) return;
+    if (terminal || mount.gone) return;
     // Stream ended without `done` or `error` event — treat as unexpected EOF
     // and reconnect. The pump has already flushed the decoder and the framer
     // (#114, #115, #198), so a terminal frame the body completed was delivered.
     setRecoveryReason("connection closed mid-stream");
-    scheduleResume();
+    scheduleResume(mount);
   }
 
-  function scheduleResume(): void {
-    if (aborted.current) return;
+  function scheduleResume(mount: Mount): void {
+    if (mount.gone) return;
     // Resume from the furthest-forward position the client can prove it has
     // rendered. The error-frame branch already advanced `lastCheckpoint` to the
     // server-reported drop position (#58); the raw-drop branches did not, so
@@ -213,7 +240,7 @@ export function ErrorRecoveryClient() {
     // fetch to connect; see `run`.
     setPhase("recovering");
     setTimeout(() => {
-      if (!aborted.current) void run(checkpoint, true);
+      if (!mount.gone) void run(mount, checkpoint, true);
     }, 250); // tiny back-off before reconnecting
   }
 
