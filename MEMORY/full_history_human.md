@@ -2246,3 +2246,22 @@ not change. A new test replays the page's flow and fails if any shipped name
 is never committed; against the old code 11 of its 17 checks fail and the
 other 6 are controls. The suite is now 1332 tests, and lint, typecheck and
 build pass on Node 20. I did not drive the page in a browser. PR #245.
+
+## 2026-12-15 — The error-recovery page no longer flashes "fatal error" in dev (#244)
+
+Under `npm run dev`, clicking through to `/error-recovery` showed a red
+"fatal error" for about 0.6 seconds while the first request was streaming
+normally. The component remembered "this mount is gone" in a ref, and a ref
+is shared by every run of an effect. React's StrictMode runs the mount
+effect, cleans it up and runs it again, so the second run cleared the flag
+the first run's cleanup had just set, and the first request's abort was then
+reported as a failed connection. The flag now belongs to one run of the
+effect, together with that run's abort controller, and the code checks it at
+each point where a cancelled run could still write to the screen or
+reconnect. I measured the page in a browser before and after: before, "fatal
+error" appeared at 476 ms and stayed until the simulated drop; after, the
+page goes ready, streaming, recovering, streaming, done. A new test file
+with seven tests drives the effect twice the way StrictMode does; five of
+them fail against the old component and two are controls. The suite is now
+1322 tests. Lint, typecheck and build pass. I did not check a production
+build in a browser. PR #246.

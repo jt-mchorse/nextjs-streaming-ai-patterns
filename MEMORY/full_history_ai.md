@@ -2547,3 +2547,26 @@ context_for_next_session:
   - "not driven in a browser; the capture script was not run"
 followups: []
 ---
+
+---
+session: 2026-12-15T08:25Z
+issue: 244
+branch: session/2026-12-14-0823-issue-244
+focus: ERROR_RECOVERY_CLIENT_KEPT_ITS_MOUNT_GONE_FLAG_IN_A_USEREF_SHARED_BY_EVERY_RUN_OF_THE_EFFECT_under_StrictMode_the_aborted_first_request_set_phase_fatal_the_flag_is_now_per_effect_run
+phase: shipped
+delta:
+  files_changed: 2
+  tests_added: 7
+  suite: "1315 -> 1322 passed (83 -> 84 files); lint (0 errors, 1 pre-existing warning), typecheck, build clean on Node 20.9.0"
+decisions_made: []
+measured: "origin/main 8a96b49, next dev -p 4344 without a key, headless Chromium, click the /error-recovery card on / and sample the status line every 15 ms. Component from main (2 runs): ready, then 'fatal error' with 'connection failed: signal is aborted without reason' at 476 ms until 'recovering' at 1081 ms. With the fix (3 runs): ready, streaming at 474 ms, recovering at 1240 ms, done at 7424 ms. Requests in both: checkpoint=0, checkpoint=0, checkpoint=12. Revert probe (component from main, test kept): 5 failed, 2 passed (both controls); with the fix 7 passed. PR #246."
+context_for_next_session:
+  - "the per-run object is `Mount { gone, controller }`, created inside the mount effect and passed to run() and scheduleResume(); there is no `aborted` or `controllerRef` ref any more"
+  - "run() checks mount.gone after the fetch resolves, at the top of handleFrame (returns true so the pump cancels the reader), after the pump returns, and in the back-off timer"
+  - "test/error-recovery-stale-run-244.test.ts mocks useEffect to hand the mount effect to the test, which runs effect, cleanup, effect on the same refs and state; other client tests still run the effect once"
+  - "the two checkpoint=0 requests under next dev are StrictMode's double effect run and remain; the first is aborted"
+  - "not changed: when an effect re-runs after tokens rendered with state kept (Fast Refresh), the text from the cancelled run stays and the new run appends from token 0"
+  - "not measured: a production build in a browser; browsers other than headless Chromium"
+  - "on this machine the shell aliases ps to a poetry wrapper; use /bin/ps. npx next dev leaves a next-server child that must be killed by its own PID"
+followups: []
+---
