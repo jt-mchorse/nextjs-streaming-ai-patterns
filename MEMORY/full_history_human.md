@@ -2225,3 +2225,24 @@ process with all eight exported, expecting a pass. The suite is now 1315
 tests and passes with every variable exported. Lint, typecheck and build
 pass too. I did not run the screen-capture script, which needs a browser.
 PR #242.
+
+## 2026-12-15 — Every improved name on the optimistic page can now appear (#243)
+
+Each of the five demo files on the optimistic-rollback page has three
+improved names, but the page only ever showed two of them. The code decides
+whether a click succeeds from the lowest bit of a hash, and it then used the
+same hash to pick the name. Every successful click therefore picked from an
+even number, and since #154 removed the name already showing from the
+choice, there were two names left and an even number always picked the first
+of them. I replayed the page's flow for 100000 clicks per file on main: two
+names were committed about 25000 times each and the third never. The name is
+now picked from the hash with its lowest bit shifted away, and the fallback
+name for unknown ids, which had the same fault, uses the same value. After
+the change every name is reached. They are not shared evenly: the middle
+name of each list comes up about 9% of the time, because neighbouring bits of
+this hash move together from one click to the next. I measured eight other
+shifts and none was even, so I kept the simplest. Which clicks succeed did
+not change. A new test replays the page's flow and fails if any shipped name
+is never committed; against the old code 11 of its 17 checks fail and the
+other 6 are controls. The suite is now 1332 tests, and lint, typecheck and
+build pass on Node 20. I did not drive the page in a browser. PR #245.

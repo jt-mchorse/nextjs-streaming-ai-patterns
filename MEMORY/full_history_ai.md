@@ -2526,3 +2526,24 @@ context_for_next_session:
   - "npm run capture was not run with the variables exported; lint, typecheck and build were, and pass"
 followups: []
 ---
+
+---
+session: 2026-12-15T08:22Z
+issue: 243
+branch: session/2026-12-14-0823-issue-243
+focus: THE_THIRD_IMPROVED_NAME_OF_EVERY_DEMO_ID_WAS_NEVER_COMMITTED_the_seed_bit_that_decides_success_also_drove_the_name_draw_the_draw_now_uses_seed_shifted_right_by_one
+phase: shipped
+delta:
+  files_changed: 2
+  tests_added: 17
+  suite: "1315 -> 1332 passed (83 -> 84 files); lint (0 errors, 1 pre-existing warning), typecheck, build clean on Node 20.9.0"
+decisions_made: []
+measured: "origin/main 8a96b49, Node 20.9.0, the page's chained flow (committed name sent back as current_name) for 100000 clicks per id: two names committed about 25000 times each and the third 0 times, for all five ids. After: about 22772 / 4456 / 22772 per id, every name reached. Custom-id fallback suffix over clicks 2..5000: 500 distinct values and 0 odd before, 911 distinct and 457 odd after. Source-only revert of lib/optimistic-decision.ts: 11 red (5 reachability, 5 both-other-names-drawn, 1 fallback suffix), 6 green controls (name lists parsed, never the same name, first click commits the first name, header split figures, success independent of current_name, all three refusal reasons). PR #245."
+context_for_next_session:
+  - "decide passes seed >>> 1 to pickImprovement; pickImprovement and fallbackName take that value as 'draw'; the first click still passes 0 and pickReason still takes the whole (odd) seed, which reaches all three reasons"
+  - "the three names are reachable but not evenly shared: the middle name of each list gets about 9% of commits because neighbouring FNV-1a bits are correlated across consecutive click counts; shifts 2, 3, 4, 8, 12, 16, 20 and 24 were measured and none is even"
+  - "the click at which the last of an id's three names first appears is 4, 10, 20, 5, 4 for untitled-1 to untitled-5"
+  - "test/optimistic-name-reach-243.test.ts reads the name lists out of the source text, so a new name or id is covered without editing the test"
+  - "not driven in a browser; the capture script was not run"
+followups: []
+---
