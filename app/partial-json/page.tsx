@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
  * buffer, runs the in-repo `parsePartialJson` on every accumulated
  * snapshot, and re-renders the structured view with whichever fields
  * are currently parsable. Skeleton placeholders fill the not-yet-
- * parsed slots so the UI never jumps.
+ * parsed slots, including the day cards that have not arrived, so the
+ * day list never gets shorter while the stream runs (#248).
  *
  * Bottom half: source for the parser, mock streamer, route handler,
  * and client. The parser is the meat of the pattern — written

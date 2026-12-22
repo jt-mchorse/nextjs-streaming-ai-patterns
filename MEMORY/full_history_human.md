@@ -2265,3 +2265,20 @@ with seven tests drives the effect twice the way StrictMode does; five of
 them fail against the old component and two are controls. The suite is now
 1322 tests. Lint, typecheck and build pass. I did not check a production
 build in a browser. PR #246.
+
+## 2026-12-22 — The itinerary's day list no longer shrinks while it streams (#248)
+
+On `/partial-json` the itinerary shows three placeholder day cards before
+the stream starts. The component only used those placeholders while the
+plan was empty, so when the first day arrived the list dropped to a single
+card and then grew back to two and three. The list now shows the days
+received so far followed by placeholders up to three, until the response is
+complete, and each placeholder is replaced in place by its day. A run that
+is interrupted after one or two days keeps the remaining cards marked "not
+received" instead of shrinking at that moment. I measured the page in a
+browser before and after: before, the list went from 366 px to 114 px, then
+240 px, then back to 366 px; after, it stays at 366 px for the whole run. A
+new test file with nine tests replays the committed stream through the real
+component; five of them fail against the old component and four are
+controls. The suite is now 1348 tests. Lint, typecheck and build pass. I
+did not check a production build in a browser. PR #249.
