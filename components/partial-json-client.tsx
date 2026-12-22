@@ -47,6 +47,10 @@ interface DailyPlanEntry {
   evening?: string;
 }
 
+/** Day cards the itinerary shows before and while the plan streams in. */
+const DAY_SLOTS = 3;
+const EMPTY_DAYS: DailyPlanEntry[] = Array.from({ length: DAY_SLOTS }, () => ({}));
+
 export function PartialJsonClient(): React.ReactElement {
   const [phase, setPhase] = useState<Phase>("idle");
   const [parsed, setParsed] = useState<TripItinerary | null>(null);
@@ -222,6 +226,15 @@ function Itinerary({
   const summary = value?.summary;
   const plan = value?.daily_plan ?? [];
   const budget = value?.budget_estimate_usd;
+  // The list holds at least `DAY_SLOTS` cards until the parse completes: the
+  // days parsed so far, then empty slots that render as placeholders. Padding
+  // only while the plan was empty made the list shrink from three cards to one
+  // when the first day parsed (#248). A complete plan is drawn as it is, and a
+  // plan longer than `DAY_SLOTS` grows the list.
+  const slots: DailyPlanEntry[] =
+    isComplete && plan.length > 0
+      ? plan
+      : [...plan, ...EMPTY_DAYS.slice(Math.min(plan.length, DAY_SLOTS))];
 
   return (
     <div className="space-y-4">
@@ -249,7 +262,7 @@ function Itinerary({
       </p>
 
       <ol className="space-y-3">
-        {(plan.length > 0 ? plan : [{}, {}, {}]).map((entry, idx) => (
+        {slots.map((entry, idx) => (
           <li
             key={idx}
             className="rounded-md border border-[var(--border)] bg-[var(--background)] p-3"
