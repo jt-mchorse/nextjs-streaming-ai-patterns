@@ -2570,3 +2570,25 @@ context_for_next_session:
   - "on this machine the shell aliases ps to a poetry wrapper; use /bin/ps. npx next dev leaves a next-server child that must be killed by its own PID"
 followups: []
 ---
+
+---
+session: 2026-12-22T08:18Z
+issue: 248
+branch: session/2026-12-22-0818-issue-248
+focus: THE_PARTIAL_JSON_DAY_LIST_PADDED_TO_THREE_CARDS_ONLY_WHILE_THE_PLAN_WAS_EMPTY_so_it_went_3_1_2_3_during_a_run_it_now_pads_to_three_until_the_parse_completes
+phase: shipped
+delta:
+  files_changed: 3
+  tests_added: 9
+  suite: "1339 -> 1348 passed (85 -> 86 files); lint (0 errors, 1 pre-existing warning), typecheck, build clean on Node 20.9.0"
+decisions_made: []
+measured: "origin/main d4bfb09, Node 20.9.0. Real component rendered once per chunk of the committed mock stream (64 chunks): before, cards 3 at idle and chunk 1, 1 at chunk 14, 2 at chunk 28, 3 at chunk 48; after, 3 at every chunk. Headless Chromium vs next dev -p 4348 without a key, 1280x900, list height sampled every ~20 ms, 2 runs each: component from main 366 px -> 114 px at ~1.4 s -> 240 px at ~2.8 s -> 366 px at ~4.9 s; with the fix 366 px throughout. Revert probe (component and page from main, test kept): 5 failed, 4 passed (all four are controls); with the fix 9 passed. PR #249."
+context_for_next_session:
+  - "Itinerary draws `slots`: the plan as it is when isComplete and non-empty, otherwise the parsed days followed by empty entries up to DAY_SLOTS (3); a plan longer than three is not padded"
+  - "an interrupted or errored run with 1 or 2 parsed days now keeps the unfilled cards marked 'not received', matching the existing 3 such cards when no day parsed (test/terminal-phase-affordances pins that count at 11)"
+  - "test/partial-json-day-slots-248.test.ts replays mockJsonStream with zero delays through parsePartialJson and renders PartialJsonClient per chunk with the seeded-useState harness; it counts `<li ` elements"
+  - "the page.tsx comment now says the day list never gets shorter while the stream runs; it no longer says the UI never jumps, because a field's text can still wrap to more lines than its skeleton"
+  - "not changed: the slot count is the constant 3, not trip_length_days; the parser (#82, #162) is untouched"
+  - "not measured: a production build in a browser, browsers other than headless Chromium, npm run capture"
+followups: []
+---
