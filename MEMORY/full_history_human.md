@@ -2302,3 +2302,26 @@ file with 23 tests drives the real client with the same streams and pins
 the pure functions; 19 of them fail with the fix removed and four are
 controls. The suite is now 1372 tests. Lint, typecheck and build pass. I
 did not check Linux, another browser, or a real Anthropic stream. PR #252.
+
+## 2026-12-24 — The optimistic state stays on screen long enough to see (#250)
+
+The `/optimistic-rollback` page shows a name marked "(improving…)" while a
+request is in flight, and then either commits a new name or rolls back. The
+route behind it answered as soon as it had read the request, which took a
+few milliseconds, so that in-flight state was on screen for about one frame
+and a rollback looked like a red flash with nothing before it. The route
+now waits a fixed 400 ms before answering a valid request, standing in for
+the time a model call would take. A bad request is still refused at once,
+the wait stops early if the request is aborted, and the answer itself is
+the same deterministic decision as before. I chose 400 ms because the row
+takes 150 ms to dim, so this leaves about a quarter of a second fully
+dimmed, and it is well short of feeling like a stall. I measured the page
+in a browser against a production build before and after: the state was
+visible for 13 to 23 ms before and for 406 to 410 ms after. A new test file
+with 23 tests uses a fake clock, so it does not sleep; five of the tests
+fail with the route change removed and the other 18 are controls. The four
+older test files that call this route skip the wait, and the full suite
+takes the same ten seconds as before. The suite is now 1396 tests. Lint,
+typecheck and build pass. The capture script needed no change, because it
+waits for the commit and the rollback to appear instead of for a fixed
+time. I did not check Linux, another browser, or the capture run. PR #253.

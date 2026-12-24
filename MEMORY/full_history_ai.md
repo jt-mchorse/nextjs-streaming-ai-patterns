@@ -2614,3 +2614,26 @@ context_for_next_session:
   - "not measured: Linux, browsers other than headless Chromium, a real Anthropic tool-use stream, npm run capture"
 followups: []
 ---
+
+---
+session: 2026-12-24T08:49Z
+issue: 250
+branch: session/2026-12-24-0841-issue-250
+focus: POST_API_OPTIMISTIC_ANSWERED_AT_ONCE_SO_THE_IMPROVING_OVERLAY_WAS_ON_SCREEN_FOR_ONE_FRAME_the_route_now_waits_a_fixed_400_ms_before_answering_a_valid_request_and_the_wait_ends_on_req_signal
+phase: shipped
+delta:
+  files_changed: 11
+  tests_added: 23
+  suite: "1396 passed (88 files) on Node 20.9.0 after rebasing onto 69dc6a7; lint (0 errors, 1 pre-existing warning), typecheck, build clean"
+decisions_made: []
+measured: "Node 20.9.0, next start -p 38950 on a production build without a key, headless Chromium, MutationObserver on the untitled-2.txt item (the hunt's browser2.cjs), two runs of three clicks. Overlay on screen before (65cfe6e): 14, 16, 18 and 23, 15, 13 ms; after: 410, 406, 406 and 406, 406, 406 ms. curl: valid request 2-5 ms before, 405 ms after; three 400s 2-3 ms after. Row transition read from computed style: all 0.15s; opacity 0.86 about 50 ms after the click and 0.7 from about 150 ms. npm test wall time 11.3 s and 10.0 s before, 10.5 s and 10.0 s after, 9.9 s after the rebase. Revert probe (route from main, tests and the new lib module kept): 5 failed, 18 passed (all 18 controls); wait without req.signal: 1 failed; wait before validation: 8 failed; with the fix 23 passed. PR #253."
+context_for_next_session:
+  - "lib/optimistic-pacing.ts exports OPTIMISTIC_RESPONSE_DELAY_MS (400) and waitBeforeAnswering(signal, ms = the constant), which is abortableSleep with the arguments swapped; the constant is kept out of route.ts because Next restricts what a route file may export (that restriction was not tested in this run)"
+  - "the route calls waitBeforeAnswering(req.signal) after decide() and after every 400 return, so only a validated request waits; on abort it resolves early and still returns the 200"
+  - "the four older test files that call this route's POST zero the wait with vi.mock('@/lib/optimistic-pacing') passing ms 0; test/optimistic-response-delay-250.test.ts fails if a test file imports the route and neither mocks that module nor fakes timers"
+  - "the new test fakes only setTimeout and clearTimeout and steps the real event loop with setImmediate until the handler is parked on its timer; faking everything would stall the Request body read"
+  - "400 was chosen to outlast the row's 150 ms opacity transition by about 250 ms; the page header prints the constant, and the source pane now lists four files"
+  - "scripts/capture_demo.ts is unchanged: both clicks are followed by condition waits with 5 s timeouts, and holdMs starts after the rollback is seen; its durationMs for this stop (12000) was already an underestimate of hold plus interaction and is now about 0.8 s further under"
+  - "not measured: Linux, browsers other than headless Chromium, npm run capture, and whether a running Next server ends the wait early on a real client disconnect (covered only by the in-process test)"
+followups: []
+---
