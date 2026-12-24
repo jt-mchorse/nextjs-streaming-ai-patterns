@@ -46,6 +46,20 @@ tool_completed ──message_stop(end_turn)──▶ done
 done / interrupted / error ──Run──▶ connecting   (re-run resets the timeline)
 ```
 
+## What the tool card shows (#251)
+
+The card's arguments and result follow what arrived, not a placeholder
+value (`lib/tool-call-view.ts`):
+
+- While `tool_called`, the arguments block is the raw `partial_json`
+  text received so far.
+- At `tool_use_stop` the accumulated text is parsed. Empty text is a
+  call with no arguments and is shown as `{}`. Text that is not valid
+  JSON is shown exactly as received, under the line "arguments did not
+  parse as JSON; shown as received".
+- The result section appears once `tool_result` has arrived, whatever
+  the value: a `null` or `false` result is shown as `null` or `false`.
+
 ## Interrupt semantics (D-007)
 
 Interruption is a single `AbortController` propagated through three

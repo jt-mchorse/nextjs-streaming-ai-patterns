@@ -46,6 +46,7 @@ nextjs-streaming-ai-patterns/
 │   ├── resume-pill.ts                ← error-recovery "resumed" pill window (RESUMED_PILL_MS, #152)
 │   ├── stream-text-prompt.ts         ← the one prompt /api/stream-text streams in live mode (#156)
 │   ├── plural.ts                     ← count-label pluralization helper (pluralizeCount)
+│   ├── tool-call-view.ts             ← what the /tool-use card stores and draws for args and result (finishToolArgs/toolArgsText, #251)
 │   └── shiki.ts                      ← syntax-highlighter singleton
 ├── scripts/
 │   └── capture_demo.ts               ← Playwright demo tour (D-012)
