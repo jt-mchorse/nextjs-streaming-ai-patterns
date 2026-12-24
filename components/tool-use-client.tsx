@@ -9,6 +9,7 @@ import {
   sseJsonObject,
   STREAM_ENDED_WITHOUT_TERMINAL,
 } from "@/lib/sse-stream";
+import { ARGS_UNPARSED_MARKER, finishToolArgs, toolArgsText } from "@/lib/tool-call-view";
 
 /**
  * Tool-use streaming UI (#2).
@@ -62,10 +63,14 @@ interface TimelineToolCall {
   partial_args: string;
   /** Parsed args once the tool_use_stop event arrives; null until then. */
   parsed_args: unknown | null;
-  /** Tool execution result; null until the tool_result event arrives. */
+  /** Tool execution result. `null` is a legal result: see `result_received`. */
   result: unknown | null;
   /** Whether the tool_use_stop event has arrived (parsing is "complete"). */
   args_complete: boolean;
+  /** The completed args were not valid JSON; the card shows them as received (#251). */
+  args_unparsed?: boolean;
+  /** Whether the tool_result event has arrived, whatever its value (#251). */
+  result_received?: boolean;
 }
 
 type TimelineNode = TimelineText | TimelineToolCall;
@@ -200,22 +205,19 @@ export function ToolUseClient() {
         }
         case "tool_use_stop": {
           if (currentToolId) {
-            updateTool(currentToolId, (t) => {
-              let parsed: unknown = null;
-              try {
-                parsed = JSON.parse(t.partial_args);
-              } catch {
-                parsed = null;
-              }
-              return { ...t, parsed_args: parsed, args_complete: true };
-            });
+            // No args is `{}`, and text that is not JSON stays text (#251).
+            updateTool(currentToolId, (t) => ({
+              ...t,
+              ...finishToolArgs(t.partial_args),
+              args_complete: true,
+            }));
           }
           setPhase("tool_running");
           return false;
         }
         case "tool_result": {
           const id = String(payload.tool_use_id ?? "");
-          updateTool(id, (t) => ({ ...t, result: payload.result }));
+          updateTool(id, (t) => ({ ...t, result: payload.result, result_received: true }));
           phasePosition = "after";
           setPhase("tool_completed");
           return false;
@@ -319,12 +321,15 @@ function ToolCard({ node, terminal }: { node: TimelineToolCall; terminal: boolea
       <div className="font-mono text-xs text-[var(--accent)]">
         tool_call · <code>{node.tool_name}</code>
       </div>
+      {node.args_complete && node.args_unparsed ? (
+        <div className="mt-2 font-mono text-xs text-[var(--err)]" data-testid="args-unparsed">
+          {ARGS_UNPARSED_MARKER}
+        </div>
+      ) : null}
       <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-xs leading-snug">
-        {node.args_complete
-          ? JSON.stringify(node.parsed_args, null, 2)
-          : node.partial_args + (terminal ? "" : "▍")}
+        {toolArgsText(node, terminal)}
       </pre>
-      {node.result !== null ? (
+      {node.result_received ? (
         <div className="mt-2 border-t border-[var(--border)] pt-2">
           <div className="font-mono text-xs text-[var(--muted)]">result</div>
           <pre className="mt-1 whitespace-pre-wrap break-words font-mono text-xs leading-snug">
