@@ -2592,3 +2592,25 @@ context_for_next_session:
   - "not measured: a production build in a browser, browsers other than headless Chromium, npm run capture"
 followups: []
 ---
+
+---
+session: 2026-12-24T08:40Z
+issue: 251
+branch: session/2026-12-24-0836-issue-251
+focus: THE_TOOL_USE_CARD_DREW_NULL_FOR_A_NO_ARGUMENT_CALL_AND_FOR_UNPARSEABLE_ARGS_AND_HID_A_NULL_RESULT_args_now_settle_in_a_pure_lib_function_and_result_arrival_is_its_own_field
+phase: shipped
+delta:
+  files_changed: 5
+  tests_added: 23
+  suite: "1372 passed (87 files) on Node 20.9.0; lint (0 errors, 1 pre-existing warning), typecheck, build clean"
+decisions_made: []
+measured: "origin/main 65cfe6e, Node 20.9.0, next start -p 38951 on a production build without a key, headless Chromium, /api/tool-use answered with hand-built SSE bodies (the hunt's browser5.cjs). Before: no-argument tool args 'null'; truncated args then tool_use_stop 'null'; result null no result section; result false shown; control correct. After: no-argument tool args '{}'; truncated args drawn as received under 'arguments did not parse as JSON; shown as received'; result null drawn as 'null'; result false and control unchanged. Revert probe (component from main, lib/tool-call-view.ts removed, test kept): 19 failed, 4 passed (4 assertion failures against the old component, 15 pure-function tests failing on the missing module, 4 controls); with the fix 23 passed. PR #252."
+context_for_next_session:
+  - "lib/tool-call-view.ts exports finishToolArgs(raw) -> { parsed_args, args_unparsed } and toolArgsText(node, terminal); the tool_use_stop handler spreads finishToolArgs into the timeline node"
+  - "TimelineToolCall has two new optional fields, args_unparsed and result_received; ToolCard draws the result section on result_received, not on result !== null"
+  - "only exactly empty argument text becomes {}; whitespace-only text is shown as received with the marker"
+  - "test/tool-use-args-and-result-251.test.ts mocks useState with real state (updater functions applied), calls the run callback (third useCallback) against a stubbed fetch, then renders the client with renderToStaticMarkup; the lib tests import the module inside each test"
+  - "not changed: a tool_result frame with no result key draws an empty result section (measured after the fix); lib/mock-tool-stream.ts is untouched"
+  - "not measured: Linux, browsers other than headless Chromium, a real Anthropic tool-use stream, npm run capture"
+followups: []
+---

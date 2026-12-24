@@ -2282,3 +2282,23 @@ new test file with nine tests replays the committed stream through the real
 component; five of them fail against the old component and four are
 controls. The suite is now 1348 tests. Lint, typecheck and build pass. I
 did not check a production build in a browser. PR #249.
+
+## 2026-12-24 — The tool card no longer shows `null` for things nobody sent (#251)
+
+On `/tool-use` the tool card parsed a call's arguments when the call
+finished and stored `null` whenever the parse failed, and it used `null` to
+mean "the result has not arrived". So a tool called with no arguments was
+drawn with arguments `null`, arguments that were cut off were also drawn as
+`null`, and a tool whose result really is `null` showed no result at all.
+The shipped mock never sends these shapes, so the demo looked right; a real
+tool-use stream does send them. The argument handling now lives in
+`lib/tool-call-view.ts` as pure functions: empty arguments become `{}`, and
+arguments that do not parse are shown exactly as received under a line
+saying they did not parse. Whether the result has arrived is tracked in its
+own field, so a `null` result is drawn as `null`. I ran the hunt's browser
+probe against a production build before and after, and the three wrong
+cards are now right while the two control cards are unchanged. A new test
+file with 23 tests drives the real client with the same streams and pins
+the pure functions; 19 of them fail with the fix removed and four are
+controls. The suite is now 1372 tests. Lint, typecheck and build pass. I
+did not check Linux, another browser, or a real Anthropic stream. PR #252.
