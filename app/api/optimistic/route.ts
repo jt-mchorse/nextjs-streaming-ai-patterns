@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 
 import { decide, type Decision } from "@/lib/optimistic-decision";
+import { waitBeforeAnswering } from "@/lib/optimistic-pacing";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,6 +35,11 @@ interface RequestBody {
  * rolls back on only 2 of the 5 demo items (`untitled-2.txt`,
  * `untitled-4.txt`); the other three commit again and roll back first on
  * click 3. This said every item rolls back on click 2 until #175.
+ *
+ * A valid request is answered after `OPTIMISTIC_RESPONSE_DELAY_MS`
+ * (`lib/optimistic-pacing.ts`), a fixed wait standing in for the model call,
+ * so the optimistic state stays on screen long enough to be seen (#250). A
+ * 400 is not delayed. The wait ends early if the client goes away (D-007).
  */
 export async function POST(req: NextRequest): Promise<Response> {
   let parsed: unknown;
@@ -87,6 +93,11 @@ export async function POST(req: NextRequest): Promise<Response> {
     click_count: body.click_count,
     ...(body.current_name !== undefined ? { current_name: body.current_name } : {}),
   });
+  // Only a request that validated reaches this line, so no 400 waits. The
+  // answer is already computed: the wait changes when it is sent, not what it
+  // is (D-010). On an abort the wait resolves early and the reply below goes
+  // to nobody.
+  await waitBeforeAnswering(req.signal);
   return jsonResponse(200, decision);
 }
 

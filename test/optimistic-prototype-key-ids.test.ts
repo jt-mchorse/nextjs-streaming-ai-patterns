@@ -1,4 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// No wait before the route answers. Since #250 a valid request is answered
+// after `OPTIMISTIC_RESPONSE_DELAY_MS`; these tests are about the answer, not
+// its timing, which `test/optimistic-response-delay-250.test.ts` covers. Same
+// wrapper shape as the `streamCheckpoints` one in the error-recovery route tests.
+vi.mock("@/lib/optimistic-pacing", async (importOriginal) => {
+  const real = await importOriginal<typeof import("../lib/optimistic-pacing")>();
+  return {
+    ...real,
+    waitBeforeAnswering: (signal?: AbortSignal) => real.waitBeforeAnswering(signal, 0),
+  };
+});
 
 import { POST } from "@/app/api/optimistic/route";
 import { DEMO_NAMES, decide } from "@/lib/optimistic-decision";

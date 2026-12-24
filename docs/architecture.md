@@ -41,6 +41,7 @@ nextjs-streaming-ai-patterns/
 │   ├── sse-stream.ts                 ← SSE framing seam (createSseFramer/pumpSseFrames/parseSseFrame/isAbortError; decoder flush D-013)
 │   ├── partial-json.ts               ← incremental JSON parser (D-008)
 │   ├── optimistic-decision.ts        ← deterministic oracle, 50/50 after click 1 (D-010)
+│   ├── optimistic-pacing.ts          ← fixed wait before /api/optimistic answers (OPTIMISTIC_RESPONSE_DELAY_MS, #250)
 │   ├── checkpoint-stream.ts          ← checkpoint protocol (D-011)
 │   ├── recovery-phase.ts             ← error-recovery phase model (phaseOnFirstChunk)
 │   ├── resume-pill.ts                ← error-recovery "resumed" pill window (RESUMED_PILL_MS, #152)
@@ -275,6 +276,11 @@ distinct mechanism on top of the same SSE envelope (D-005, D-006).
   name other than the one showing, which the client sends as
   `current_name` (#154); failures roll back with a rendered reason and a
   border-flash animation. The rollback path is reproducible by construction.
+  The route answers a valid request after a fixed
+  `OPTIMISTIC_RESPONSE_DELAY_MS` (`lib/optimistic-pacing.ts`, 400 ms, no
+  jitter), standing in for the model call, so the optimistic state is on
+  screen long enough to see; a 400 is not delayed and the wait ends early
+  when the request is aborted (#250).
 - **`app/error-recovery/`** (#5) — checkpoint protocol layered over
   SSE (`lib/checkpoint-stream.ts`, D-011). The route handler emits a
   `kind: "checkpoint"` event every few tokens; on a deliberate drop the
