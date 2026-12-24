@@ -9,8 +9,9 @@
  * round-trip.
  *
  * `optimistic` is intentionally absent: it is a unary `POST` returning a single
- * `decide()` JSON, not a streaming `ReadableStream`, so there is nothing to
- * abort.
+ * `decide()` JSON, not a streaming `ReadableStream`. Since #250 it does wait
+ * before answering, and that wait ends on `req.signal`; that is covered in
+ * `test/optimistic-response-delay-250.test.ts`.
  */
 
 import { NextRequest } from "next/server";

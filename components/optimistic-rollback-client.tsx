@@ -42,9 +42,10 @@ function initialItems(): Item[] {
  * can run a brief shake animation with the refusal reason.
  *
  * Why useOptimistic and not just setItems-twice? Because the optimistic
- * "Improving…" state lasts only as long as the in-flight request — when
- * the response lands, useOptimistic's overlay is discarded and the
- * committed state from setItems takes over. There's no manual "did we
+ * "Improving…" state lasts only as long as the in-flight request (which
+ * /api/optimistic holds for a fixed OPTIMISTIC_RESPONSE_DELAY_MS so the
+ * state can be seen, #250) — when the response lands, useOptimistic's
+ * overlay is discarded and the committed state from setItems takes over. There's no manual "did we
  * apply this yet?" bookkeeping; the React 19 hook is exactly the
  * primitive this pattern wants.
  */

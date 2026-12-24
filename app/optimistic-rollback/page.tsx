@@ -1,5 +1,6 @@
 import { OptimisticRollbackClient } from "@/components/optimistic-rollback-client";
 import { SourcePane } from "@/components/source-pane";
+import { OPTIMISTIC_RESPONSE_DELAY_MS } from "@/lib/optimistic-pacing";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +20,9 @@ export default function OptimisticRollbackPage() {
         <p className="max-w-2xl text-sm text-[var(--muted)]">
           React 19&apos;s <code>useOptimistic</code> renders the assumed next
           state immediately; the server route returns a decision from a
-          deterministic oracle standing in for a model; the optimistic overlay
-          drops when the transition resolves.
+          deterministic oracle standing in for a model, after a fixed{" "}
+          {OPTIMISTIC_RESPONSE_DELAY_MS} ms wait standing in for the model
+          call; the optimistic overlay drops when the transition resolves.
           On a rollback the overlay reverts naturally — the demo adds a
           one-second border flash + a rendered reason so the rollback is
           observable, not silent.
@@ -67,6 +69,11 @@ export default function OptimisticRollbackPage() {
               {
                 label: "Decision oracle — deterministic 50/50, first click biased to success",
                 path: "lib/optimistic-decision.ts",
+                lang: "typescript",
+              },
+              {
+                label: "Response delay — fixed wait before the route answers",
+                path: "lib/optimistic-pacing.ts",
                 lang: "typescript",
               },
             ]}
